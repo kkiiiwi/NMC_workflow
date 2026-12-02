@@ -6,11 +6,16 @@ to set up PyDPEET and ensure your version includes the features described here.
 
 ## 1. Prepare the input
 
-Supply data for one battery cell with `TestIndex`, `Test_Time[s]`, `Current[A]`
+Supply measurement data for one battery cell with `TestIndex`, `Test_Time[s]`, `Current[A]`
 and `Voltage[V]`. Current is positive for charging and negative for discharging.
+
+After loading the data, rename source columns where necessary. For example, 
+rename `Testtime[s]` to `Test_Time[s]` before calling the analysis functions.
+Column names are case-sensitive.
+
 For SOC plots, provide `SOC` as a fraction from 0 to 1. Calculate missing SOC
 with `eet.add_soc()` on complete measurement sequences before cropping HPPC
-windows. Rename source columns such as `Testtime[s]` where necessary.
+windows.
 
 ## 2. Detect HPPC and fit parameters
 
