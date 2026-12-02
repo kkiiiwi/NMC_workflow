@@ -1,4 +1,4 @@
-# HPPC, ECM and OCV–SOC: quick start
+# HPPC, ECM, OCV–SOC and validation: quick start
 
 Use this guide to detect HPPC regions, fit 2RC parameters and create OCV–SOC
 curves. Before starting, follow the project's [installation guide](../installation.md)
