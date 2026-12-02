@@ -19,7 +19,7 @@ windows.
 
 ## 2. Detect HPPC and fit parameters
 
-Import `create_ecm_parameters` from its module and call it directly, as shown below. This example assumes that the input data already contain an `SOC` column with values between 0 and 1. If SOC is missing, calculate it first using `eet.add_soc()` on the complete measurement sequence. The example produces parameter plots against SOC. To also plot parameters against FEC, supply the external FEC information through `block_metadata`, as described in Section 3.
+Import `create_ecm_parameters` from its module and call it directly, as shown below. This example calculates SOC on the complete measurement sequence using `eet.add_soc()`before extracting HPPC segments. The example produces parameter plots against SOC. To also plot parameters against FEC, supply the external FEC information through `block_metadata`, as described in Section 3.
 
 ```python
 import pandas as pd
@@ -29,6 +29,17 @@ from pydpeet.process.analyze.ecm import create_ecm_parameters
 
 config = eet.BatteryConfig.LGM50LT_NMC_4800
 df = pd.read_parquet("cell_with_soc.parquet")
+df = df.rename(columns={"Testtime[s]": "Test_Time[s]"})
+
+df["Capacity[Ah]"] = float("nan")
+df = eet.add_soc(
+    df,
+    df,
+    standard_method=eet.SocMethod.WITH_RESET_WHEN_FULL_AND_EMPTY,
+    config=config,
+    verbose=False,
+)
+
 segments = extract_hppc_segments(df=df, cell_id="cell_A")
 if segments.empty:
     raise ValueError("No HPPC regions detected; check the detection settings.")
@@ -131,8 +142,10 @@ curve.to_csv("charge_ocv_curve.csv", index=False)
 Points require `SOC` and `Voltage[V]`; process charge and discharge separately.
 For rest-quality screening, pass blocks from `eet.extract_ocv_iocv()` and their
 primitive data to `create_ocv_curves(ocv_blocks, df_primitives, visualize=True)`.
-It returns screened points, bin statistics and curves. Blocks need `ID`,
-`iOCV_type`, `SOC`, `Voltage[V]`, `Current[A]`; primitive data need `ID`, `Type`,
+It returns all candidate points with quality flags, SOC-bin statistics and fitted curves.
+Only points with `is_valid_for_ocv=True` are used for fitting. 
+
+Blocks need `ID`, `iOCV_type`, `SOC`, `Voltage[V]`, `Current[A]`; primitive data need `ID`, `Type`,
 `Test_Time[s]`, `Voltage[V]`. Keep primitive IDs unique across combined checkups.
 
 ## 6. Run the API tests
