@@ -148,7 +148,79 @@ Only points with `is_valid_for_ocv=True` are used for fitting.
 Blocks need `ID`, `iOCV_type`, `SOC`, `Voltage[V]`, `Current[A]`; primitive data need `ID`, `Type`,
 `Test_Time[s]`, `Voltage[V]`. Keep primitive IDs unique across combined checkups.
 
-## 6. Run the API tests
+## 6. Validation
+
+Compare 2RC-predicted voltage with measurements using results from the
+preceding analysis.
+
+### Required inputs
+
+Prepare the following information for the same battery cell:
+
+| Input | Required information |
+| --- | --- |
+| `parameters` | Fitted R0, R1, R2, tau1 and tau2, together with the cell/checkup identifiers, SOC, pulse direction, current level, SOC path and quality status. |
+| `measurements` | Measured time, current, voltage and SOC, with the corresponding checkup identifier. |
+| `pulses` | Pulse start/end times and the associated cell, checkup and SOC path or sweep. |
+| `soh` | The calculated SOH reference for each checkup. |
+| `ocv` | Independently measured OCV–SOC curves, identified by cell, checkup and charge/discharge direction. |
+
+Inputs may be existing pandas DataFrames or file paths. The file names below
+are examples; replace them with your own inputs. Separate CSV files are not
+required if the corresponding DataFrames are already available.
+
+Cell and checkup identifiers must match across inputs. Pulse times must use
+the same time reference as the measurements. SOC and SOH must be expressed
+as fractions, and current must be positive for charging and negative for
+discharging.
+
+By default, at least four eligible checkups are required. Keep all training
+checkups in the parameter and SOH inputs. The target checkup's fitted
+parameters are excluded from training; its SOH and independent OCV curve
+remain required inputs.
+
+### Run validation
+
+Run the following example from the repository root:
+
+```python
+from validation.validation import create_validation
+
+result = create_validation(
+    parameters="ecm_parameters.csv",
+    measurements="cell_with_soc.parquet",
+    pulses="validation_pulses.csv",
+    soh="cell_soh.csv",
+    ocv="gitt_ocv_curves.csv",
+    cell_id="cell_A",
+    checkups=[3],
+    visualize=True,
+)
+```
+
+To use existing DataFrames, replace the quoted file paths with the
+corresponding variables.
+
+### Select plots and outputs
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `visualize` | `False` | `True` saves PNG and PDF figures; `False` saves data only. |
+| `checkups` | `None` | Select target checkups, e.g. `[3]`; `None` validates all eligible checkups. |
+| `output_root` | `"output"` | Parent directory for timestamped result folders. |
+
+In the example, change `visualize=True` to `visualize=False` to disable
+figure generation. This does not change the validation calculations.
+Figures are saved to disk; no interactive window is opened.
+
+Results are saved in a timestamped folder under `output/`, with validation
+metrics, audit records and voltage-curve data in `p_data/`, and figures in
+`plot/` when enabled.
+
+Validation metrics are also available in `result.metrics`. Check its
+`status` and `error` columns for unsuccessful validations.
+
+## 7. Run the API tests
 
 With the development test dependencies installed, run from the repository root:
 
